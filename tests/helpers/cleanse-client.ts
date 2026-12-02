@@ -146,6 +146,19 @@ export interface CleanseRuleRunDto {
   failureDetail?: string | null
 }
 
+export interface CleanseSettingsDto {
+  minimumIssueAgeDays: number
+}
+
+export interface CleanseCphIssuesDto {
+  cph: string
+  holdingStatus?: string | null
+  assignedTo?: string | null
+  assignedUserId?: string | null
+  assignedUserFullName?: string | null
+  issues: CleanseIssueDto[]
+}
+
 export interface CleanseRequestOptions {
   headers?: Record<string, string>
   params?: Record<string, string>
@@ -160,6 +173,7 @@ export interface GetCleanseIssuesOptions extends CleanseRequestOptions {
   assignedTo?: string
   unassigned?: boolean
   searchTerm?: string
+  applyMinimumAge?: boolean
   sortBy?: string
   sortDirection?: 'Ascending' | 'Descending' | string
   pageNumber?: number
@@ -197,6 +211,13 @@ export class CleanseApiClient {
     return this.request.post(this.resolveUrl(path), options)
   }
 
+  put(
+    path: string,
+    options?: Parameters<APIRequestContext['put']>[1]
+  ): Promise<APIResponse> {
+    return this.request.put(this.resolveUrl(path), options)
+  }
+
   /**
    * Generates authentication headers for ls-cleanse-api
    */
@@ -222,11 +243,9 @@ export class CleanseApiClient {
     })
   }
 
-  /**
-   * GET /v1/issues
-   * Searches Cleanse issues with optional filtering and pagination.
-   */
-  async getIssues(options: GetCleanseIssuesOptions = {}): Promise<APIResponse> {
+  private buildIssueQueryParams(
+    options: GetCleanseIssuesOptions
+  ): Record<string, string> {
     const {
       groupId,
       ruleId,
@@ -236,15 +255,15 @@ export class CleanseApiClient {
       assignedTo,
       unassigned,
       searchTerm,
+      applyMinimumAge,
       sortBy,
       sortDirection,
       pageNumber,
       pageSize,
-      headers,
       params
     } = options
 
-    const queryParams: Record<string, string> = {
+    return {
       ...(groupId !== undefined ? { groupId } : {}),
       ...(ruleId !== undefined ? { ruleId } : {}),
       ...(runId !== undefined ? { runId } : {}),
@@ -253,16 +272,67 @@ export class CleanseApiClient {
       ...(assignedTo !== undefined ? { assignedTo } : {}),
       ...(unassigned !== undefined ? { unassigned: String(unassigned) } : {}),
       ...(searchTerm !== undefined ? { searchTerm } : {}),
+      ...(applyMinimumAge !== undefined
+        ? { applyMinimumAge: String(applyMinimumAge) }
+        : {}),
       ...(sortBy !== undefined ? { sortBy } : {}),
       ...(sortDirection !== undefined ? { sortDirection } : {}),
       ...(pageNumber !== undefined ? { pageNumber: String(pageNumber) } : {}),
       ...(pageSize !== undefined ? { pageSize: String(pageSize) } : {}),
       ...params
     }
+  }
 
+  /**
+   * GET /v1/issues
+   * Searches Cleanse issues with optional filtering and pagination.
+   */
+  async getIssues(options: GetCleanseIssuesOptions = {}): Promise<APIResponse> {
     return this.get('v1/issues', {
-      headers: this.getHeaders(headers),
-      params: queryParams
+      headers: this.getHeaders(options.headers),
+      params: this.buildIssueQueryParams(options)
+    })
+  }
+
+  /**
+   * GET /v1/issues/by-cph
+   * Searches Cleanse issues grouped by CPH with optional filtering and pagination.
+   */
+  async getIssuesByCph(
+    options: GetCleanseIssuesOptions = {}
+  ): Promise<APIResponse> {
+    return this.get('v1/issues/by-cph', {
+      headers: this.getHeaders(options.headers),
+      params: this.buildIssueQueryParams(options)
+    })
+  }
+
+  /**
+   * GET /v1/settings
+   * Retrieves the service-wide Cleanse settings.
+   */
+  async getSettings(options: CleanseRequestOptions = {}): Promise<APIResponse> {
+    return this.get('v1/settings', {
+      headers: this.getHeaders(options.headers),
+      params: options.params
+    })
+  }
+
+  /**
+   * PUT /v1/settings
+   * Updates the service-wide Cleanse settings (requires UserDirectory caller policy).
+   */
+  async updateSettings(
+    body: { minimumIssueAgeDays: number },
+    options: CleanseRequestOptions = {}
+  ): Promise<APIResponse> {
+    return this.put('v1/settings', {
+      headers: {
+        ...this.getHeaders(options.headers),
+        'Content-Type': 'application/json'
+      },
+      data: body,
+      params: options.params
     })
   }
 
