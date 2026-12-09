@@ -1,6 +1,6 @@
 import path from 'path'
 import { fileURLToPath } from 'url'
-import { APIRequestContext, APIResponse, expect } from '@playwright/test'
+import { expect } from '@playwright/test'
 import {
   prepareEncryptedFile,
   prepareEncryptedFileWithOmittedColumn
@@ -10,84 +10,112 @@ import { resolveBridgeBaseUrl } from './url-resolver.js'
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 
-export interface ImportTriggerResponse {
-  importId: string
-  status: string
-}
+/**
+ * @typedef {object} ImportTriggerResponse
+ * @property {string} importId
+ * @property {string} status
+ */
 
-export interface ImportStage {
-  name: string
-  itemCount?: number
-  elapsedMs?: number
-  completedAtUtc?: string
-}
+/**
+ * @typedef {object} ImportStage
+ * @property {string} name
+ * @property {number} [itemCount]
+ * @property {number} [elapsedMs]
+ * @property {string} [completedAtUtc]
+ */
 
-export interface ImportStatusResponse {
-  importId: string
-  status: 'Queued' | 'Running' | 'Succeeded' | 'Completed' | 'Failed'
-  presignedDuckDbUri?: string
-  duckDbPath?: string
-  error?: string
-  failureReason?: string
-  stages?: ImportStage[]
-}
+/**
+ * @typedef {object} ImportStatusResponse
+ * @property {string} importId
+ * @property {'Queued' | 'Running' | 'Succeeded' | 'Completed' | 'Failed'} status
+ * @property {string} [presignedDuckDbUri]
+ * @property {string} [duckDbPath]
+ * @property {string} [error]
+ * @property {string} [failureReason]
+ * @property {ImportStage[]} [stages]
+ */
 
-export type EtlStage =
-  | 'all'
-  | 'inbound'
-  | 'raw'
-  | 'normalised'
-  | 'snapshots'
-  | 'staging'
+/**
+ * @typedef {'all' | 'inbound' | 'raw' | 'normalised' | 'snapshots' | 'staging'} EtlStage
+ */
 
-export type SourceType = 'internal' | 'external'
+/**
+ * @typedef {'internal' | 'external'} SourceType
+ */
 
-export interface PurgeStorageOptions {
-  dataset?: string
-  stage?: EtlStage
-  sourceType?: SourceType
-}
+/**
+ * @typedef {object} PurgeStorageOptions
+ * @property {string} [dataset]
+ * @property {EtlStage} [stage]
+ * @property {SourceType} [sourceType]
+ */
 
 export class EtlClient {
+  /**
+   * @param {import('@playwright/test').APIRequestContext} request
+   * @param {string} [baseUrl]
+   * @param {string} [apiKey]
+   * @param {string} [authorizationKey]
+   * @param {string} [dataDir]
+   */
   constructor(
-    private request: APIRequestContext,
-    private baseUrl = resolveBridgeBaseUrl(),
-    private apiKey = process.env.GATEWAY_API_KEY || process.env.API_KEY || '',
-    private authorizationKey = process.env.DATA_BRIDGE_API_KEY ||
+    request,
+    baseUrl = resolveBridgeBaseUrl(),
+    apiKey = process.env.GATEWAY_API_KEY || process.env.API_KEY || '',
+    authorizationKey = process.env.DATA_BRIDGE_API_KEY ||
       process.env.AUTHORIZATION_KEY ||
       '',
-    private dataDir = path.resolve(__dirname, '../data')
-  ) {}
+    dataDir = path.resolve(__dirname, '../data')
+  ) {
+    this.request = request
+    this.baseUrl = baseUrl
+    this.apiKey = apiKey
+    this.authorizationKey = authorizationKey
+    this.dataDir = dataDir
+  }
 
-  private resolveUrl(path: string): string {
-    if (path.startsWith('http://') || path.startsWith('https://')) {
-      return path
+  /**
+   * @param {string} targetPath
+   * @returns {string}
+   */
+  resolveUrl(targetPath) {
+    if (targetPath.startsWith('http://') || targetPath.startsWith('https://')) {
+      return targetPath
     }
-    return `${this.baseUrl}${path.replace(/^\//, '')}`
+    return `${this.baseUrl}${targetPath.replace(/^\//, '')}`
   }
 
-  get(
-    path: string,
-    options?: Parameters<APIRequestContext['get']>[1]
-  ): Promise<APIResponse> {
-    return this.request.get(this.resolveUrl(path), options)
+  /**
+   * @param {string} targetPath
+   * @param {Parameters<import('@playwright/test').APIRequestContext['get']>[1]} [options]
+   * @returns {Promise<import('@playwright/test').APIResponse>}
+   */
+  get(targetPath, options) {
+    return this.request.get(this.resolveUrl(targetPath), options)
   }
 
-  post(
-    path: string,
-    options?: Parameters<APIRequestContext['post']>[1]
-  ): Promise<APIResponse> {
-    return this.request.post(this.resolveUrl(path), options)
+  /**
+   * @param {string} targetPath
+   * @param {Parameters<import('@playwright/test').APIRequestContext['post']>[1]} [options]
+   * @returns {Promise<import('@playwright/test').APIResponse>}
+   */
+  post(targetPath, options) {
+    return this.request.post(this.resolveUrl(targetPath), options)
   }
 
-  delete(
-    path: string,
-    options?: Parameters<APIRequestContext['delete']>[1]
-  ): Promise<APIResponse> {
-    return this.request.delete(this.resolveUrl(path), options)
+  /**
+   * @param {string} targetPath
+   * @param {Parameters<import('@playwright/test').APIRequestContext['delete']>[1]} [options]
+   * @returns {Promise<import('@playwright/test').APIResponse>}
+   */
+  delete(targetPath, options) {
+    return this.request.delete(this.resolveUrl(targetPath), options)
   }
 
-  private getHeaders(): Record<string, string> {
+  /**
+   * @returns {Record<string, string>}
+   */
+  getHeaders() {
     return {
       'x-api-key': this.apiKey,
       Authorization: `ApiKey ${this.authorizationKey}`
@@ -96,10 +124,13 @@ export class EtlClient {
 
   /**
    * Purges ETL v2 pipeline storage across stages (DELETE /api/etl/storage)
+   * @param {PurgeStorageOptions} [options]
+   * @returns {Promise<void>}
    */
-  async purgeStorage(options: PurgeStorageOptions = {}): Promise<void> {
+  async purgeStorage(options = {}) {
     const { dataset = 'all', stage = 'all', sourceType } = options
-    const params: Record<string, string> = { dataset, stage }
+    /** @type {Record<string, string>} */
+    const params = { dataset, stage }
     if (sourceType) params.sourceType = sourceType
 
     const response = await this.delete('api/etl/storage', {
@@ -115,12 +146,12 @@ export class EtlClient {
 
   /**
    * Resolves a raw data file from tests/data, encrypts it in memory, and uploads it to S3
+   * @param {string} fileName
+   * @param {string} [_s3Folder]
+   * @param {string} [overrideContent]
+   * @returns {Promise<{ encryptedFilename: string, objectKey: string }>}
    */
-  async uploadFile(
-    fileName: string,
-    _s3Folder?: string,
-    overrideContent?: string
-  ): Promise<{ encryptedFilename: string; objectKey: string }> {
+  async uploadFile(fileName, _s3Folder, overrideContent) {
     const filePath = path.resolve(this.dataDir, fileName)
     const { filename, buffer } = prepareEncryptedFile(
       filePath,
@@ -156,16 +187,12 @@ export class EtlClient {
 
   /**
    * Encrypts and uploads a delta file with one non-mandatory column omitted for schema evolution testing
+   * @param {string} fileName
+   * @param {string} columnToOmit
+   * @param {string} [_s3Folder]
+   * @returns {Promise<{ encryptedFilename: string, objectKey: string, omittedColumn: string }>}
    */
-  async uploadFileWithOmittedColumn(
-    fileName: string,
-    columnToOmit: string,
-    _s3Folder?: string
-  ): Promise<{
-    encryptedFilename: string
-    objectKey: string
-    omittedColumn: string
-  }> {
+  async uploadFileWithOmittedColumn(fileName, columnToOmit, _s3Folder) {
     const filePath = path.resolve(this.dataDir, fileName)
     const { filename, buffer, omittedColumn } =
       prepareEncryptedFileWithOmittedColumn(filePath, columnToOmit)
@@ -198,13 +225,17 @@ export class EtlClient {
 
   /**
    * Triggers the file-based ETL pipeline (POST /api/etl/imports)
+   * @param {string} [dataset]
+   * @param {SourceType} [sourceType]
+   * @returns {Promise<ImportTriggerResponse>}
    */
   async triggerImport(
-    dataset?: string,
-    sourceType: SourceType = (process.env.SOURCE_TYPE as SourceType) ||
+    dataset,
+    sourceType = /** @type {SourceType} */ (process.env.SOURCE_TYPE) ||
       'internal'
-  ): Promise<ImportTriggerResponse> {
-    const params: Record<string, string> = {}
+  ) {
+    /** @type {Record<string, string>} */
+    const params = {}
     if (dataset) params.dataset = dataset
     if (sourceType) params.sourceType = sourceType
 
@@ -226,8 +257,10 @@ export class EtlClient {
 
   /**
    * Retrieves status of an import by importId (GET /api/etl/imports/{importId})
+   * @param {string} importId
+   * @returns {Promise<ImportStatusResponse>}
    */
-  async getImportStatus(importId: string): Promise<ImportStatusResponse> {
+  async getImportStatus(importId) {
     const response = await this.get(
       `api/etl/imports/${encodeURIComponent(importId)}`,
       {
@@ -245,13 +278,14 @@ export class EtlClient {
 
   /**
    * Polls import status until 'Succeeded' or 'Completed' using Playwright's expect.poll
+   * @param {string} importId
+   * @param {number} [timeout=180000]
+   * @param {number} [interval=2000]
+   * @returns {Promise<ImportStatusResponse>}
    */
-  async pollImportUntilComplete(
-    importId: string,
-    timeout = 180000,
-    interval = 2000
-  ): Promise<ImportStatusResponse> {
-    let latestStatus: ImportStatusResponse | undefined
+  async pollImportUntilComplete(importId, timeout = 180000, interval = 2000) {
+    /** @type {ImportStatusResponse | undefined} */
+    let latestStatus
 
     await expect
       .poll(
@@ -285,13 +319,14 @@ export class EtlClient {
       )
       .toBeTruthy()
 
-    return latestStatus!
+    return /** @type {ImportStatusResponse} */ (latestStatus)
   }
 
   /**
    * Retrieves the latest presigned DuckDB download URL from the backend
+   * @returns {Promise<string>}
    */
-  async getLatestDuckDbUrl(): Promise<string> {
+  async getLatestDuckDbUrl() {
     const response = await this.get('api/etl/staging/duckdb/latest', {
       headers: this.getHeaders()
     })
@@ -299,14 +334,16 @@ export class EtlClient {
       response.ok(),
       `Failed to get latest DuckDB URL: HTTP ${response.status()} at [${response.url()}]: ${await response.text()}`
     ).toBeTruthy()
-    const json = (await response.json()) as { downloadUrl?: string }
+    /** @type {{ downloadUrl?: string }} */
+    const json = await response.json()
     return json.downloadUrl || ''
   }
 
   /**
    * Retrieves the latest presigned SQLite read-model download URL from the backend (GET /api/etl/staging/sqlite/latest)
+   * @returns {Promise<string>}
    */
-  async getLatestSqliteUrl(): Promise<string> {
+  async getLatestSqliteUrl() {
     const response = await this.get('api/etl/staging/sqlite/latest', {
       headers: this.getHeaders()
     })
@@ -314,14 +351,17 @@ export class EtlClient {
       response.ok(),
       `Failed to get latest SQLite URL: HTTP ${response.status()} at [${response.url()}]: ${await response.text()}`
     ).toBeTruthy()
-    const json = (await response.json()) as { downloadUrl?: string }
+    /** @type {{ downloadUrl?: string }} */
+    const json = await response.json()
     return json.downloadUrl || ''
   }
 
   /**
    * Downloads the DuckDB database file buffer from a presigned S3 URL or latest staging endpoint
+   * @param {string} [presignedUrl]
+   * @returns {Promise<Buffer>}
    */
-  async downloadDuckDb(presignedUrl?: string): Promise<Buffer> {
+  async downloadDuckDb(presignedUrl) {
     const url = presignedUrl || (await this.getLatestDuckDbUrl())
     expect(
       url,
@@ -339,14 +379,19 @@ export class EtlClient {
   /**
    * Triggers the ETL pipeline for a dataset and polls until completion.
    * If a dataset is specified, compiles the updated snapshot into DuckDB staging.
+   * @param {string} [dataset]
+   * @param {SourceType} [sourceType]
+   * @param {number} [timeout=180000]
+   * @param {number} [interval=2000]
+   * @returns {Promise<ImportStatusResponse>}
    */
   async importDataset(
-    dataset?: string,
-    sourceType: SourceType = (process.env.SOURCE_TYPE as SourceType) ||
+    dataset,
+    sourceType = /** @type {SourceType} */ (process.env.SOURCE_TYPE) ||
       'internal',
     timeout = 180000,
     interval = 2000
-  ): Promise<ImportStatusResponse> {
+  ) {
     const triggerRes = await this.triggerImport(dataset, sourceType)
     const status = await this.pollImportUntilComplete(
       triggerRes.importId,

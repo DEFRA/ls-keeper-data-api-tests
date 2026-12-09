@@ -1,33 +1,23 @@
 import { test, expect } from '../../fixtures/base.fixture.js'
 import {
   assertActiveCleanseIssue,
-  readCleanseSetupState,
-  type CleanseIssueDto,
-  type CleansePagedResult,
-  type CleanseRuleDto,
-  type CleanseSetupState
+  readCleanseSetupState
 } from '../../helpers/cleanse-client.js'
-
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-
 test.describe
   .serial('Cleanse Rule 1: No Cattle Unit in SAM — BSN, CTT, BFF (LKPR-182)', () => {
-  let setupState: CleanseSetupState
-
+  let setupState
   test.beforeAll(() => {
     setupState = readCleanseSetupState()
   })
-
   test('should register Rule 1 in the active rule book with errorCode 01, priority 2, and description No-cattle-unit-in-Sam', async ({
     cleanseClient
   }) => {
     const response = await cleanseClient.getRules()
     expect(response.status()).toBe(200)
-
-    const rules = (await response.json()) as CleanseRuleDto[]
+    const rules = await response.json()
     const rule01 = rules.find((r) => r.ruleId === '1')
-
     expect(rule01).toBeDefined()
     expect(rule01).toMatchObject({
       ruleId: '1',
@@ -41,7 +31,6 @@ test.describe
       status: 'active'
     })
   })
-
   test('should raise an active Rule 1 issue when a SAM holding exists with only non-cattle species (SHP) and resolve via GET /v1/issues/{id}', async ({
     cleanseClient
   }) => {
@@ -51,21 +40,17 @@ test.describe
       status: 'active',
       searchTerm: '31/124/0042'
     })
-
     expect(response.status()).toBe(200)
-    const body = (await response.json()) as CleansePagedResult<CleanseIssueDto>
-
+    const body = await response.json()
     expect(body.pageNumber).toBe(1)
     expect(body.totalCount).toBe(1)
     expect(body.totalPages).toBe(1)
     expect(body.items).toHaveLength(1)
-
     const issue = body.items[0]
     assertActiveCleanseIssue(issue, {
       ruleId: '1',
       runId: setupState.runId
     })
-
     expect(issue.context).toMatchObject({
       cph: '31/124/0042',
       ruleNumber: '1',
@@ -80,14 +65,12 @@ test.describe
       samSpeciesCodes: 'SHP'
     })
     expect(issue.context.samHoldingId).toMatch(UUID_REGEX)
-
     // Verify direct single-issue lookup endpoint returns the identical record
     const detailResponse = await cleanseClient.getIssue(issue.id)
     expect(detailResponse.status()).toBe(200)
-    const detailIssue = (await detailResponse.json()) as CleanseIssueDto
+    const detailIssue = await detailResponse.json()
     expect(detailIssue).toEqual(issue)
   })
-
   test('should raise an active Rule 1 issue with no samSpeciesCodes when a SAM holding has no animal species code recorded', async ({
     cleanseClient
   }) => {
@@ -97,21 +80,17 @@ test.describe
       status: 'active',
       searchTerm: '21/173/0011'
     })
-
     expect(response.status()).toBe(200)
-    const body = (await response.json()) as CleansePagedResult<CleanseIssueDto>
-
+    const body = await response.json()
     expect(body.pageNumber).toBe(1)
     expect(body.totalCount).toBe(1)
     expect(body.totalPages).toBe(1)
     expect(body.items).toHaveLength(1)
-
     const issue = body.items[0]
     assertActiveCleanseIssue(issue, {
       ruleId: '1',
       runId: setupState.runId
     })
-
     expect(issue.context).toMatchObject({
       cph: '21/173/0011',
       ruleNumber: '1',
@@ -127,7 +106,6 @@ test.describe
     expect(issue.context.samHoldingId).toMatch(UUID_REGEX)
     expect(issue.context).not.toHaveProperty('samSpeciesCodes')
   })
-
   test('should NOT raise a Rule 1 issue when a SAM holding has a valid cattle species code (CTT, BSN, or BFF)', async ({
     cleanseClient
   }) => {
@@ -137,29 +115,23 @@ test.describe
       status: 'active',
       pageSize: 100
     })
-
     expect(rule01Response.status()).toBe(200)
-    const rule01Body =
-      (await rule01Response.json()) as CleansePagedResult<CleanseIssueDto>
-
+    const rule01Body = await rule01Response.json()
     // Non-vacuous positive control: exactly the 2 non-cattle holdings are flagged by Rule 1 in this run
     expect(rule01Body.totalCount).toBe(2)
     expect(rule01Body.items).toHaveLength(2)
     for (const item of rule01Body.items) {
       expect(item.runId).toBe(setupState.runId)
     }
-
     const rule01FlaggedCphs = rule01Body.items
       .map((item) => item.context.cph)
       .sort()
     expect(rule01FlaggedCphs).toEqual(['21/173/0011', '31/124/0042'])
-
     // 32/199/9001 (CTT), 40/139/0012 (BSN), and 28/166/7000 (BFF) must not be flagged by Rule 1
     const cattleHoldings = ['32/199/9001', '40/139/0012', '28/166/7000']
     for (const cph of cattleHoldings) {
       expect(rule01FlaggedCphs).not.toContain(cph)
     }
-
     // False-positive guard: verify these 3 CPHs were NOT absent from SAM (which would have raised Rule 2 instead of evaluating Rule 1)
     const rule02Response = await cleanseClient.getIssues({
       groupId: 'cts-sam',
@@ -168,10 +140,8 @@ test.describe
       pageSize: 100
     })
     expect(rule02Response.status()).toBe(200)
-    const rule02Body =
-      (await rule02Response.json()) as CleansePagedResult<CleanseIssueDto>
+    const rule02Body = await rule02Response.json()
     const rule02FlaggedCphs = rule02Body.items.map((item) => item.context.cph)
-
     for (const cph of cattleHoldings) {
       expect(
         rule02FlaggedCphs,
@@ -179,12 +149,10 @@ test.describe
       ).not.toContain(cph)
     }
   })
-
   test('should NOT raise a Rule 1 issue when a CTS location CPH is absent from SAM (subordinate to Rule 2)', async ({
     cleanseClient
   }) => {
     const ctsOnlyCph = '49/528/0126'
-
     // 1. Verify Rule 1 does NOT fire for a CTS location that is missing from SAM
     const rule01Response = await cleanseClient.getIssues({
       groupId: 'cts-sam',
@@ -192,14 +160,10 @@ test.describe
       status: 'active',
       searchTerm: ctsOnlyCph
     })
-
     expect(rule01Response.status()).toBe(200)
-    const rule01Body =
-      (await rule01Response.json()) as CleansePagedResult<CleanseIssueDto>
-
+    const rule01Body = await rule01Response.json()
     expect(rule01Body.totalCount).toBe(0)
     expect(rule01Body.items).toEqual([])
-
     // 2. False-positive guard: prove 49/528/0126 WAS present in CtsOpenLocation and scanned in this run by verifying it raised Rule 2 (02)
     const rule02Response = await cleanseClient.getIssues({
       groupId: 'cts-sam',
@@ -207,11 +171,8 @@ test.describe
       status: 'active',
       searchTerm: ctsOnlyCph
     })
-
     expect(rule02Response.status()).toBe(200)
-    const rule02Body =
-      (await rule02Response.json()) as CleansePagedResult<CleanseIssueDto>
-
+    const rule02Body = await rule02Response.json()
     expect(rule02Body.totalCount).toBe(1)
     expect(rule02Body.items).toHaveLength(1)
     expect(rule02Body.items[0].runId).toBe(setupState.runId)

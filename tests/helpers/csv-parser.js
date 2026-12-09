@@ -3,34 +3,38 @@ import { parse } from 'csv-parse/sync'
 
 /**
  * Reads and parses a PSV/CSV file from disk into an array of objects
+ * @template [T=Record<string, string>]
+ * @param {string} filePath
+ * @param {string} [delimiter]
+ * @returns {T[]}
  */
-export function parseCsvFile<T = Record<string, string>>(
-  filePath: string,
-  delimiter?: string
-): T[] {
+export function parseCsvFile(filePath, delimiter) {
   const content = fs.readFileSync(filePath, 'utf8')
   const firstLine = content.split(/\r?\n/)[0] || ''
   const resolvedDelimiter = delimiter || (firstLine.includes('|') ? '|' : ',')
   if (firstLine.startsWith('H|') || firstLine.startsWith('H,')) {
     const hcdt = parseHcdt(content, resolvedDelimiter)
     return hcdt.dataRows.map((row) => {
-      const record: Record<string, string> = {}
+      /** @type {Record<string, string>} */
+      const record = {}
       hcdt.columns.forEach((col, idx) => {
         record[col] = String(row[idx] ?? '').trim()
       })
-      return record as T
+      return /** @type {T} */ (record)
     })
   }
-  return parsePsvOrCsv<T>(content, resolvedDelimiter)
+  return parsePsvOrCsv(content, resolvedDelimiter)
 }
 
 /**
  * Parses a standard PSV/CSV string into an array of objects
+ * @template [T=Record<string, string>]
+ * @param {string} content
+ * @param {string} [delimiter='|']
+ * @returns {T[]}
  */
-export function parsePsvOrCsv<T = Record<string, string>>(
-  content: string,
-  delimiter = '|'
-): T[] {
+export function parsePsvOrCsv(content, delimiter = '|') {
+  /** @type {Record<string, string>[]} */
   const records = parse(content, {
     delimiter,
     quote: '"',
@@ -40,42 +44,50 @@ export function parsePsvOrCsv<T = Record<string, string>>(
     skip_empty_lines: true,
     columns: true,
     relax_column_count: true
-  }) as Record<string, string>[]
+  })
 
   return records.map((record) => {
-    const cleaned: Record<string, string> = {}
+    /** @type {Record<string, string>} */
+    const cleaned = {}
     for (const [key, value] of Object.entries(record)) {
       cleaned[key.trim()] = String(value ?? '').trim()
     }
-    return cleaned as T
+    return /** @type {T} */ (cleaned)
   })
 }
 
 /**
  * Parsed representation of an H/C/D/T multi-record envelope file
+ * @typedef {object} HcdtParsedData
+ * @property {string[]} header
+ * @property {string[]} columns
+ * @property {string[][]} dataRows
+ * @property {string[]} trailer
  */
-export interface HcdtParsedData {
-  header: string[]
-  columns: string[]
-  dataRows: string[][]
-  trailer: string[]
-}
 
 /**
  * Parses a legacy H/C/D/T envelope file
+ * @param {string} content
+ * @param {string} [delimiter='|']
+ * @returns {HcdtParsedData}
  */
-export function parseHcdt(content: string, delimiter = '|'): HcdtParsedData {
+export function parseHcdt(content, delimiter = '|') {
+  /** @type {string[][]} */
   const lines = parse(content, {
     delimiter,
     trim: true,
     skip_empty_lines: true,
     relax_column_count: true
-  }) as string[][]
+  })
 
-  let header: string[] = []
-  let columns: string[] = []
-  const dataRows: string[][] = []
-  let trailer: string[] = []
+  /** @type {string[]} */
+  let header = []
+  /** @type {string[]} */
+  let columns = []
+  /** @type {string[][]} */
+  const dataRows = []
+  /** @type {string[]} */
+  let trailer = []
 
   for (const line of lines) {
     if (!line || line.length === 0) continue

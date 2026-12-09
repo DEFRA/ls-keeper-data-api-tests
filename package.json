@@ -8,9 +8,6 @@
   },
   "author": "Defra DDTS",
   "license": "OGL-UK-3.0",
-  "aliases": {
-    "~": "."
-  },
   "scripts": {
     "clean": "rm -rf playwright-report && rm -rf test-results",
     "test": "playwright test",
@@ -20,8 +17,8 @@
     "test:ui": "playwright test --ui",
     "test:debug": "playwright test --debug",
     "test:github": "playwright test",
-    "format": "prettier --write '**/*.{js,ts,md,json,config.js}'",
-    "format:check": "prettier --check '**/*.{js,ts,md,json,config.js}'",
+    "format": "prettier --write '**/*.{js,md,json,config.js}'",
+    "format:check": "prettier --check '**/*.{js,md,json,config.js}'",
     "git:pre-commit-hook": "npm run format:check && npm run lint",
     "lint": "eslint . --no-error-on-unmatched-pattern",
     "lint:fix": "eslint . --fix --no-error-on-unmatched-pattern",
@@ -33,15 +30,11 @@
   "devDependencies": {
     "@duckdb/node-api": "1.5.5-r.4",
     "@playwright/test": "1.61.1",
-    "@types/node": "26.1.0",
-    "@typescript-eslint/eslint-plugin": "8.63.0",
-    "@typescript-eslint/parser": "8.63.0",
-    "csv-parse": "^5.6.0",
+    "csv-parse": "7.0.3",
     "dotenv": "17.4.2",
-    "eslint": "^8.57.0",
+    "eslint": "10.16.0",
     "eslint-config-prettier": "9.1.0",
     "husky": "9.1.7",
-    "prettier": "3.4.2",
-    "typescript": "6.0.3"
+    "prettier": "3.4.2"
   }
 }

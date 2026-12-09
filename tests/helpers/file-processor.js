@@ -6,13 +6,18 @@ import crypto from 'crypto'
  * Prepares and encrypts a CSV data file with dynamic timestamp for ETL ingestion.
  * Automatically substitutes test suffixes (_BASELINE, _DELTA_1, _MALFORMED, etc.)
  * with the dynamic timestamp to match canonical backend dataset prefixes.
+ * @param {string} filePath
+ * @param {string} [salt]
+ * @param {string} [customTimestamp]
+ * @param {string} [overrideContent]
+ * @returns {{ filename: string, buffer: Buffer }}
  */
 export function prepareEncryptedFile(
-  filePath: string,
+  filePath,
   salt = process.env.DECRYPTION_SALT || '',
-  customTimestamp?: string,
-  overrideContent?: string
-): { filename: string; buffer: Buffer } {
+  customTimestamp,
+  overrideContent
+) {
   const content =
     overrideContent !== undefined
       ? Buffer.from(overrideContent, 'utf8')
@@ -20,7 +25,8 @@ export function prepareEncryptedFile(
 
   // 1. Determine dataset family and format timestamp
   const now = new Date()
-  const pad = (n: number) => String(n).padStart(2, '0')
+  /** @param {number} n */
+  const pad = (n) => String(n).padStart(2, '0')
   const baseExtMatch = path
     .basename(filePath)
     .match(/(\.xsv[0-9a-zA-Z]*\.csv|\.csv)$/i)
@@ -102,14 +108,18 @@ export function prepareEncryptedFile(
 /**
  * Prepares and encrypts a CSV data file with one non-mandatory column omitted.
  * Used for testing graceful schema evolution (Phase II).
- * Used for testing graceful schema evolution.
+ * @param {string} filePath
+ * @param {string} columnToOmit
+ * @param {string} [salt]
+ * @param {string} [customTimestamp]
+ * @returns {{ filename: string, buffer: Buffer, omittedColumn: string }}
  */
 export function prepareEncryptedFileWithOmittedColumn(
-  filePath: string,
-  columnToOmit: string,
+  filePath,
+  columnToOmit,
   salt = process.env.DECRYPTION_SALT || '',
-  customTimestamp?: string
-): { filename: string; buffer: Buffer; omittedColumn: string } {
+  customTimestamp
+) {
   const rawContent = fs.readFileSync(filePath, 'utf8')
   const delim = rawContent.includes('|') ? '|' : ','
   const lines = rawContent.split(/\r?\n/).filter((l) => l.trim().length > 0)

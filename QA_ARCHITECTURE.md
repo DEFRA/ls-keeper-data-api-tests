@@ -143,7 +143,7 @@ The pipeline operates in two modes configured per dataset definition:
 
 ## 5. Re-usable 4-Stage Test Suite Architecture
 
-Every dataset in KRDS is tested using the generic, high-speed test suite factory [`pipeline-test-suite.factory.ts`](tests/helpers/pipeline-test-suite.factory.ts). It executes an incremental 4-stage lifecycle in `test.describe.serial`:
+Every dataset in KRDS is tested using the generic, high-speed test suite factory [`pipeline-test-suite.factory.js`](tests/helpers/pipeline-test-suite.factory.js). It executes an incremental 4-stage lifecycle in `test.describe.serial`:
 
 ```mermaid
 flowchart LR
@@ -169,14 +169,14 @@ The test framework currently maintains automated test suites and baseline/delta 
 
 | Spec File                                                                                 | Dataset Identifier         | Display Name             | Primary Key | Fixture Files                               |
 | :---------------------------------------------------------------------------------------- | :------------------------- | :----------------------- | :---------- | :------------------------------------------ |
-| [`sam-showground.spec.ts`](tests/specs/bridge/sam-showground.spec.ts)                     | `sam_showground`           | SAM Showground           | `CPH`       | `BASELINE`, `DELTA_1`, `DELTA_2`            |
-| [`sam-cph-holdings.spec.ts`](tests/specs/bridge/sam-cph-holdings.spec.ts)                 | `sam_cph_holdings`         | SAM CPH Holdings         | `CPH`       | `BASELINE`, `DELTA_1`, `DELTA_2`            |
-| [`sam-cph-holder.spec.ts`](tests/specs/bridge/sam-cph-holder.spec.ts)                     | `sam_cph_holder`           | SAM CPH Holder           | `PARTY_ID`  | `BASELINE`, `DELTA_1`, `DELTA_2`            |
-| [`sam-herd.spec.ts`](tests/specs/bridge/sam-herd.spec.ts)                                 | `sam_herd`                 | SAM Herd                 | `HERDMARK`  | `BASELINE`, `DELTA_1`, `DELTA_2`            |
-| [`sam-party.spec.ts`](tests/specs/bridge/sam-party.spec.ts)                               | `sam_party`                | SAM Party                | `PARTY_ID`  | `BASELINE`, `DELTA_1`, `DELTA_2`            |
-| [`amls2-port.spec.ts`](tests/specs/bridge/amls2-port.spec.ts)                             | `amls2_port`               | AMLS2 Port               | `CPH`       | `BASELINE`, `DELTA_1`, `DELTA_2`            |
-| [`amls2-common-land.spec.ts`](tests/specs/bridge/amls2-common-land.spec.ts)               | `amls2_common_land`        | AMLS2 Common Land        | `CPH`       | `BASELINE`, `DELTA_1`, `DELTA_2`            |
-| [`cts-location-identifiers.spec.ts`](tests/specs/bridge/cts-location-identifiers.spec.ts) | `cts_location_identifiers` | CTS Location Identifiers | `LID_ID`    | `BASELINE`, `DELTA_1`, `DELTA_2`, `DELTA_3` |
+| [`sam-showground.spec.js`](tests/specs/bridge/sam-showground.spec.js)                     | `sam_showground`           | SAM Showground           | `CPH`       | `BASELINE`, `DELTA_1`, `DELTA_2`            |
+| [`sam-cph-holdings.spec.js`](tests/specs/bridge/sam-cph-holdings.spec.js)                 | `sam_cph_holdings`         | SAM CPH Holdings         | `CPH`       | `BASELINE`, `DELTA_1`, `DELTA_2`            |
+| [`sam-cph-holder.spec.js`](tests/specs/bridge/sam-cph-holder.spec.js)                     | `sam_cph_holder`           | SAM CPH Holder           | `PARTY_ID`  | `BASELINE`, `DELTA_1`, `DELTA_2`            |
+| [`sam-herd.spec.js`](tests/specs/bridge/sam-herd.spec.js)                                 | `sam_herd`                 | SAM Herd                 | `HERDMARK`  | `BASELINE`, `DELTA_1`, `DELTA_2`            |
+| [`sam-party.spec.js`](tests/specs/bridge/sam-party.spec.js)                               | `sam_party`                | SAM Party                | `PARTY_ID`  | `BASELINE`, `DELTA_1`, `DELTA_2`            |
+| [`amls2-port.spec.js`](tests/specs/bridge/amls2-port.spec.js)                             | `amls2_port`               | AMLS2 Port               | `CPH`       | `BASELINE`, `DELTA_1`, `DELTA_2`            |
+| [`amls2-common-land.spec.js`](tests/specs/bridge/amls2-common-land.spec.js)               | `amls2_common_land`        | AMLS2 Common Land        | `CPH`       | `BASELINE`, `DELTA_1`, `DELTA_2`            |
+| [`cts-location-identifiers.spec.js`](tests/specs/bridge/cts-location-identifiers.spec.js) | `cts_location_identifiers` | CTS Location Identifiers | `LID_ID`    | `BASELINE`, `DELTA_1`, `DELTA_2`, `DELTA_3` |
 
 ---
 
@@ -186,29 +186,29 @@ The test framework currently maintains automated test suites and baseline/delta 
 tests/
 ├── data/                                 # Encrypted CSV/PSV baseline and delta fixtures
 ├── fixtures/
-│   └── base.fixture.ts                   # Playwright custom fixtures (etlClient, duckDbClient, apiClient)
+│   └── base.fixture.js                   # Playwright custom fixtures (etlClient, duckDbClient, apiClient)
 ├── helpers/
-│   ├── csv-parser.ts                     # Robust RFC4180 and PSV parser for input CSV files
-│   ├── duckdb-client.ts                  # In-memory DuckDB client to open and query exported buffers
-│   ├── etl-client.ts                     # API client for uploads, triggers, polling, and purges
-│   ├── file-processor.ts                 # AES-256-ECB file encryption and password derivation
-│   ├── api-matchers.ts                   # Custom Playwright matchers (toBeApiError, toBeIso8601Utc)
-│   ├── etl-matchers.ts                   # Custom Playwright matcher (expect(rows).toMatchRecords)
-│   ├── pipeline-test-suite.factory.ts    # Reusable multi-stage sequential test suite generator
-│   └── url-resolver.ts                   # Environment URL and credential resolution
+│   ├── csv-parser.js                     # Robust RFC4180 and PSV parser for input CSV files
+│   ├── duckdb-client.js                  # In-memory DuckDB client to open and query exported buffers
+│   ├── etl-client.js                     # API client for uploads, triggers, polling, and purges
+│   ├── file-processor.js                 # AES-256-ECB file encryption and password derivation
+│   ├── api-matchers.js                   # Custom Playwright matchers (toBeApiError, toBeIso8601Utc)
+│   ├── etl-matchers.js                   # Custom Playwright matcher (expect(rows).toMatchRecords)
+│   ├── pipeline-test-suite.factory.js    # Reusable multi-stage sequential test suite generator
+│   └── url-resolver.js                   # Environment URL and credential resolution
 └── specs/
     ├── api/                              # Keeper Data Consumer API endpoint specifications
-    │   ├── cph-associations.spec.ts
-    │   ├── holding-detail.spec.ts
-    │   ├── holdings.spec.ts              # [LKPR-264] Paginated CPH / Holdings collection API endpoint
-    │   └── user-accounts.spec.ts
+    │   ├── cph-associations.spec.js
+    │   ├── holding-detail.spec.js
+    │   ├── holdings.spec.js              # [LKPR-264] Paginated CPH / Holdings collection API endpoint
+    │   └── user-accounts.spec.js
     └── bridge/                           # Data Bridge ETL pipeline dataset specifications
-        ├── amls2-common-land.spec.ts
-        ├── amls2-port.spec.ts
-        ├── cts-location-identifiers.spec.ts
-        ├── sam-cph-holder.spec.ts
-        ├── sam-cph-holdings.spec.ts
-        ├── sam-herd.spec.ts
-        ├── sam-party.spec.ts
-        └── sam-showground.spec.ts
+        ├── amls2-common-land.spec.js
+        ├── amls2-port.spec.js
+        ├── cts-location-identifiers.spec.js
+        ├── sam-cph-holder.spec.js
+        ├── sam-cph-holdings.spec.js
+        ├── sam-herd.spec.js
+        ├── sam-party.spec.js
+        └── sam-showground.spec.js
 ```

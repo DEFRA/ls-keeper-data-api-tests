@@ -9,27 +9,29 @@ const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 const defaultDataDir = path.resolve(__dirname, '../data')
 
-export interface PipelineSuiteConfig {
-  dataset: string
-  displayName?: string
-  primaryKey?: string
-  dataDir?: string
-  baselineFile: string
-  baselineFolder?: string
-  delta1File?: string
-  delta1Folder?: string
-  delta2File?: string
-  delta2Folder?: string
-  xsvnDeltaFile?: string
-  xsvnDeltaFolder?: string
-  omittedColumn?: string
-  timeout?: number
-}
+/**
+ * @typedef {object} PipelineSuiteConfig
+ * @property {string} dataset
+ * @property {string} [displayName]
+ * @property {string} [primaryKey]
+ * @property {string} [dataDir]
+ * @property {string} baselineFile
+ * @property {string} [baselineFolder]
+ * @property {string} [delta1File]
+ * @property {string} [delta1Folder]
+ * @property {string} [delta2File]
+ * @property {string} [delta2Folder]
+ * @property {string} [xsvnDeltaFile]
+ * @property {string} [xsvnDeltaFolder]
+ * @property {string} [omittedColumn]
+ * @property {number} [timeout]
+ */
 
 /**
  * Default non-mandatory columns to omit per dataset for graceful schema evolution testing.
+ * @type {Record<string, string>}
  */
-export const DEFAULT_OMITTED_COLUMNS: Record<string, string> = {
+export const DEFAULT_OMITTED_COLUMNS = {
   sam_showground: 'LOCALITY',
   sam_cph_holdings: 'LOCALITY',
   sam_party: 'TELEPHONE_NUMBER',
@@ -49,8 +51,9 @@ export const DEFAULT_OMITTED_COLUMNS: Record<string, string> = {
  * Creates an exhaustive, reusable 4-stage Playwright test suite for any DEFRA KRDS dataset.
  * Automatically handles Baseline ingestion, single-step deltas, multi-step chained deltas,
  * and idempotency verification.
+ * @param {PipelineSuiteConfig} config
  */
-export function definePipelineTestSuite(config: PipelineSuiteConfig) {
+export function definePipelineTestSuite(config) {
   const datasetName = config.dataset
   const displayName =
     config.displayName || config.dataset.toUpperCase().replace(/_/g, ' ')
@@ -118,9 +121,9 @@ export function definePipelineTestSuite(config: PipelineSuiteConfig) {
         (s) => s.name === 'discover'
       )
       expect(discoverStage).toBeDefined()
-      expect(typeof discoverStage!.itemCount).toBe('number')
+      expect(typeof discoverStage.itemCount).toBe('number')
       expect(
-        discoverStage!.itemCount,
+        discoverStage.itemCount,
         `ETL Discover stage found 0 matching files for ${datasetName}. The uploaded file was not picked up by the pipeline.`
       ).toBeGreaterThan(0)
 
@@ -128,9 +131,9 @@ export function definePipelineTestSuite(config: PipelineSuiteConfig) {
         (s) => s.name === 'optimise'
       )
       expect(optimiseStage).toBeDefined()
-      expect(typeof optimiseStage!.itemCount).toBe('number')
+      expect(typeof optimiseStage.itemCount).toBe('number')
       expect(
-        optimiseStage!.itemCount,
+        optimiseStage.itemCount,
         `ETL Optimise stage processed 0 parquet files for ${datasetName}.`
       ).toBeGreaterThan(0)
 
@@ -236,7 +239,7 @@ export function definePipelineTestSuite(config: PipelineSuiteConfig) {
         await new Promise((resolve) => setTimeout(resolve, 1500))
 
         const { encryptedFilename } = await etlClient.uploadFile(
-          config.delta1File!,
+          config.delta1File,
           config.delta1Folder
         )
         expect(encryptedFilename).toMatch(
@@ -269,7 +272,7 @@ export function definePipelineTestSuite(config: PipelineSuiteConfig) {
         await new Promise((resolve) => setTimeout(resolve, 1500))
 
         const { encryptedFilename } = await etlClient.uploadFile(
-          config.delta2File!,
+          config.delta2File,
           config.delta2Folder
         )
         expect(encryptedFilename).toMatch(
@@ -302,7 +305,7 @@ export function definePipelineTestSuite(config: PipelineSuiteConfig) {
         await new Promise((resolve) => setTimeout(resolve, 1500))
 
         const { encryptedFilename } = await etlClient.uploadFile(
-          config.xsvnDeltaFile!,
+          config.xsvnDeltaFile,
           config.xsvnDeltaFolder
         )
         expect(encryptedFilename).toMatch(
@@ -316,8 +319,8 @@ export function definePipelineTestSuite(config: PipelineSuiteConfig) {
           (s) => s.name === 'discover'
         )
         expect(discoverStage).toBeDefined()
-        expect(typeof discoverStage!.itemCount).toBe('number')
-        expect(discoverStage!.itemCount).toBeGreaterThan(0)
+        expect(typeof discoverStage.itemCount).toBe('number')
+        expect(discoverStage.itemCount).toBeGreaterThan(0)
 
         const duckDbBuffer = await etlClient.downloadDuckDb(
           importStatus.presignedDuckDbUri
@@ -392,8 +395,8 @@ export function definePipelineTestSuite(config: PipelineSuiteConfig) {
 
         const { encryptedFilename } =
           await etlClient.uploadFileWithOmittedColumn(
-            config.delta1File!,
-            columnToOmit!,
+            config.delta1File,
+            columnToOmit,
             config.delta1Folder
           )
         expect(encryptedFilename).toMatch(
@@ -418,9 +421,9 @@ export function definePipelineTestSuite(config: PipelineSuiteConfig) {
           (s) => s.name === 'optimise'
         )
         expect(optimiseStage).toBeDefined()
-        expect(typeof optimiseStage!.itemCount).toBe('number')
+        expect(typeof optimiseStage.itemCount).toBe('number')
         expect(
-          optimiseStage!.itemCount,
+          optimiseStage.itemCount,
           `ETL Optimise stage processed 0 parquet files for ${datasetName} during omitted-column delta.`
         ).toBeGreaterThan(0)
 
@@ -434,9 +437,9 @@ export function definePipelineTestSuite(config: PipelineSuiteConfig) {
 
         const hasNullOrEmpty = rows.some(
           (r) =>
-            r[columnToOmit!] === null ||
-            r[columnToOmit!] === undefined ||
-            r[columnToOmit!] === ''
+            r[columnToOmit] === null ||
+            r[columnToOmit] === undefined ||
+            r[columnToOmit] === ''
         )
         expect(
           hasNullOrEmpty,

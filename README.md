@@ -40,7 +40,7 @@ npm install
 
 ### Running local tests
 
-Start application you are testing on the url specified in `baseURL` in [playwright.config.ts](playwright.config.ts)
+Start application you are testing on the url specified in `baseURL` in [playwright.config.js](playwright.config.js)
 
 ```bash
 npm test

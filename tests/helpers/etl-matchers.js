@@ -2,8 +2,9 @@ import { expect } from '@playwright/test'
 
 /**
  * Explicit Primary Key dictionary per DEFRA KRDS Dataset Specification
+ * @type {Record<string, string>}
  */
-export const DATASET_PRIMARY_KEYS: Record<string, string> = {
+export const DATASET_PRIMARY_KEYS = {
   sam_showground: 'CPH',
   sam_cph_holdings: 'CPH',
   sam_cph_holder: 'PARTY_ID',
@@ -51,40 +52,29 @@ export const DEFAULT_IGNORED_FIELDS = new Set([
   'RECORD_COUNT'
 ])
 
-export interface MatcherOptions {
-  dataset?: string
-  primaryKey?: string
-  deltas?: Record<string, string>[] | Record<string, string>[][]
-}
-
-declare global {
-  // eslint-disable-next-line @typescript-eslint/no-namespace
-  namespace PlaywrightTest {
-    interface Matchers<R> {
-      toMatchRecords(
-        expectedRows: Record<string, string>[],
-        options?: MatcherOptions
-      ): R
-    }
-  }
-}
+/**
+ * @typedef {object} MatcherOptions
+ * @property {string} [dataset]
+ * @property {string} [primaryKey]
+ * @property {Record<string, string>[] | Record<string, string>[][]} [deltas]
+ */
 
 /**
  * Folds incremental deltas on top of baseline records using a Map for O(N) performance
+ * @param {Record<string, string>[]} baseline
+ * @param {Record<string, string>[] | Record<string, string>[][]} deltaSets
+ * @param {string} pk
+ * @param {string} [dataset]
+ * @returns {Record<string, string>[]}
  */
-function foldDeltas(
-  baseline: Record<string, string>[],
-  deltaSets: Record<string, string>[] | Record<string, string>[][],
-  pk: string,
-  dataset?: string
-): Record<string, string>[] {
+function foldDeltas(baseline, deltaSets, pk, dataset) {
   const map = new Map(
     baseline.map((r) => [String(r[pk] ?? '').trim(), { ...r }])
   )
   const normalized =
     Array.isArray(deltaSets[0]) && typeof deltaSets[0][0] === 'object'
-      ? (deltaSets as Record<string, string>[][])
-      : [deltaSets as Record<string, string>[]]
+      ? /** @type {Record<string, string>[][]} */ (deltaSets)
+      : [/** @type {Record<string, string>[]} */ (deltaSets)]
 
   for (const set of normalized) {
     for (const d of set) {
@@ -137,8 +127,11 @@ const ORACLE_MONTHS = [
  * 2. Matches the middle segment against standard three-letter month abbreviations.
  * 3. Expands 2-digit years using standard POSIX pivot rules (>= 50 -> 1900s, < 50 -> 2000s).
  * 4. Returns 'YYYY-MM-DD'. Non-date values and nulls are returned cleanly as-is.
+ *
+ * @param {unknown} val
+ * @returns {string | null}
  */
-function normalizeValue(val: unknown): string | null {
+function normalizeValue(val) {
   if (val === '' || val === null || val === undefined) return null
   const str = String(val).trim()
 
@@ -162,11 +155,12 @@ function normalizeValue(val: unknown): string | null {
 }
 
 expect.extend({
-  toMatchRecords(
-    actualRows: Record<string, unknown>[],
-    expectedRows: Record<string, string>[],
-    options: MatcherOptions = {}
-  ) {
+  /**
+   * @param {Record<string, unknown>[]} actualRows
+   * @param {Record<string, string>[]} expectedRows
+   * @param {MatcherOptions} [options]
+   */
+  toMatchRecords(actualRows, expectedRows, options = {}) {
     // 1. Resolve Primary Key
     const pk =
       options.primaryKey ||
@@ -178,8 +172,10 @@ expect.extend({
       ? foldDeltas(expectedRows, options.deltas, pk, options.dataset)
       : expectedRows
 
-    const normalizeRow = (row: Record<string, unknown>) => {
-      const clean: Record<string, unknown> = {}
+    /** @param {Record<string, unknown>} row */
+    const normalizeRow = (row) => {
+      /** @type {Record<string, unknown>} */
+      const clean = {}
       for (const [k, v] of Object.entries(row)) {
         if (DEFAULT_IGNORED_FIELDS.has(k)) continue
         clean[k] = normalizeValue(v)

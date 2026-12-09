@@ -39,7 +39,7 @@ export default defineConfig({
     {
       name: 'api-setup',
       testDir: './tests/setup',
-      testMatch: /api\.setup\.ts/,
+      testMatch: /api\.setup\.js/,
       timeout: 180000
     },
     {
@@ -51,7 +51,7 @@ export default defineConfig({
     {
       name: 'cleanse-setup',
       testDir: './tests/setup',
-      testMatch: /cleanse\.setup\.ts/,
+      testMatch: /cleanse\.setup\.js/,
       timeout: 180000
     },
     {

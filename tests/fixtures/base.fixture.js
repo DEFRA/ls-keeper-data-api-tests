@@ -7,14 +7,16 @@ import { CleanseApiClient } from '../helpers/cleanse-client.js'
 import '../helpers/etl-matchers.js'
 import '../helpers/api-matchers.js'
 
-export interface TestFixtures {
-  etlClient: EtlClient
-  apiClient: KrdsApiClient
-  cleanseClient: CleanseApiClient
-  duckDbClient: DuckDbClient
-}
+/**
+ * @typedef {object} TestFixtures
+ * @property {EtlClient} etlClient
+ * @property {KrdsApiClient} apiClient
+ * @property {CleanseApiClient} cleanseClient
+ * @property {DuckDbClient} duckDbClient
+ */
 
-export const test = base.extend<TestFixtures>({
+/** @type {import('@playwright/test').TestType<import('@playwright/test').PlaywrightTestArgs & import('@playwright/test').PlaywrightTestOptions & TestFixtures, import('@playwright/test').PlaywrightWorkerArgs & import('@playwright/test').PlaywrightWorkerOptions>} */
+export const test = base.extend({
   etlClient: async ({ request }, use) => {
     await use(new EtlClient(request))
   },

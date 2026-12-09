@@ -1,7 +1,9 @@
 /**
  * Resolves and normalizes base URLs for Data Bridge, Keeper Data API, and Cleanse API services
+ * @param {'bridge' | 'api' | 'cleanse'} service
+ * @returns {string}
  */
-export function resolveBaseUrl(service: 'bridge' | 'api' | 'cleanse'): string {
+export function resolveBaseUrl(service) {
   const env = (process.env.ENVIRONMENT || 'dev').toLowerCase()
 
   if (service === 'bridge') {
@@ -61,6 +63,6 @@ export function resolveBaseUrl(service: 'bridge' | 'api' | 'cleanse'): string {
   return `https://ls-keeper-data-api.${env}.cdp-int.defra.cloud/`
 }
 
-export const resolveBridgeBaseUrl = (): string => resolveBaseUrl('bridge')
-export const resolveApiBaseUrl = (): string => resolveBaseUrl('api')
-export const resolveCleanseBaseUrl = (): string => resolveBaseUrl('cleanse')
+export const resolveBridgeBaseUrl = () => resolveBaseUrl('bridge')
+export const resolveApiBaseUrl = () => resolveBaseUrl('api')
+export const resolveCleanseBaseUrl = () => resolveBaseUrl('cleanse')

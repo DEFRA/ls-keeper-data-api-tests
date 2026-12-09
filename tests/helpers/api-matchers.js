@@ -1,35 +1,21 @@
-import { expect, APIResponse } from '@playwright/test'
-import type { ApiErrorResponse } from './krds-client.js'
+import { expect } from '@playwright/test'
 
-export interface ApiErrorMatcherOptions {
-  field?: string
-  title?: string
-  detail?: string
-}
-
-declare global {
-  // eslint-disable-next-line @typescript-eslint/no-namespace
-  namespace PlaywrightTest {
-    interface Matchers<R> {
-      toBeApiError(
-        expectedStatus: number,
-        options?: ApiErrorMatcherOptions
-      ): Promise<R>
-      toBeIso8601Utc(options?: { allowUtcOffset?: boolean }): R
-    }
-  }
-}
+/**
+ * @typedef {object} ApiErrorMatcherOptions
+ * @property {string} [field]
+ * @property {string} [title]
+ * @property {string} [detail]
+ */
 
 expect.extend({
   /**
    * Asserts that an APIResponse satisfies the RFC 7807 problem details specification
    * and contains the expected HTTP status, title, and optional validation error fields.
+   * @param {import('@playwright/test').APIResponse} response
+   * @param {number} expectedStatus
+   * @param {ApiErrorMatcherOptions} [options]
    */
-  async toBeApiError(
-    response: APIResponse,
-    expectedStatus: number,
-    options: ApiErrorMatcherOptions = {}
-  ) {
+  async toBeApiError(response, expectedStatus, options = {}) {
     const actualStatus = response.status()
     if (actualStatus !== expectedStatus) {
       let bodyText = ''
@@ -54,7 +40,8 @@ expect.extend({
       }
     }
 
-    let errorBody: ApiErrorResponse
+    /** @type {import('./krds-client.js').ApiErrorResponse} */
+    let errorBody
     try {
       errorBody = await response.json()
     } catch {
@@ -85,7 +72,7 @@ expect.extend({
       const errors = errorBody.errors || {}
       // Check exact match or case-insensitive match for the field key
       const matchingKey = Object.keys(errors).find(
-        (k) => k.toLowerCase() === options.field!.toLowerCase()
+        (k) => k.toLowerCase() === options.field.toLowerCase()
       )
       if (!matchingKey || !errors[matchingKey]) {
         return {
@@ -116,11 +103,10 @@ expect.extend({
 
   /**
    * Asserts that a value is a valid ISO-8601 UTC timestamp string (e.g. 2025-01-01T00:00:00Z or 2025-01-01T00:00:00+00:00).
+   * @param {unknown} received
+   * @param {{ allowUtcOffset?: boolean }} [options]
    */
-  toBeIso8601Utc(
-    received: unknown,
-    options: { allowUtcOffset?: boolean } = { allowUtcOffset: true }
-  ) {
+  toBeIso8601Utc(received, options = { allowUtcOffset: true }) {
     if (typeof received !== 'string') {
       return {
         pass: false,

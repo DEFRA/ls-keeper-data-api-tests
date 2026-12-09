@@ -2,26 +2,7 @@ import fs from 'fs'
 import path from 'path'
 import { test as setup, expect } from '../fixtures/base.fixture.js'
 import { writeCleanseSetupState } from '../helpers/cleanse-client.js'
-
-interface SamHoldingSeedRow {
-  cph: string
-  featureName: string
-  companyName: string
-  addressPk: string
-  paonDescription?: string
-  street: string
-  town: string
-  locality: string
-  postcode: string
-  udprn: string
-  easting: string
-  northing: string
-  secondaryCph: string
-  animalSpeciesCode: string
-  animalProductionUsageCode: string
-}
-
-function buildSamHoldingRow(row: SamHoldingSeedRow, batchId: string): string {
+function buildSamHoldingRow(row, batchId) {
   return [
     batchId, // BATCH_ID
     'I', // CHANGE_TYPE
@@ -66,20 +47,7 @@ function buildSamHoldingRow(row: SamHoldingSeedRow, batchId: string): string {
     row.animalProductionUsageCode // ANIMAL_PRODUCTION_USAGE_CODE
   ].join('|')
 }
-
-interface SamHolderSeedRow {
-  partyId: string
-  familyName: string
-  orgName: string
-  street: string
-  town: string
-  locality: string
-  postcode: string
-  udprn: string
-  cph: string
-}
-
-function buildSamHolderRow(row: SamHolderSeedRow): string {
+function buildSamHolderRow(row) {
   return [
     '1', // BATCH_ID
     'I', // CHANGE_TYPE
@@ -114,12 +82,10 @@ function buildSamHolderRow(row: SamHolderSeedRow): string {
     row.cph // CPHS
   ].join('|')
 }
-
 setup(
   'ingest CTS and SAM datasets and execute Cleanse rules engine run',
   async ({ etlClient, apiClient, cleanseClient }) => {
     setup.setTimeout(180000)
-
     // Read baseline SAM holdings and append Cleanse Rule 1 test scenarios in memory
     // matching active English CPHs from CTSM_CADS_PROD_BULK_00001_001_CT_LOCATION_IDENTIFIERS_BASELINE.csv
     const holdingFilePath = path.resolve(
@@ -127,7 +93,6 @@ setup(
     )
     const holdingRaw = fs.readFileSync(holdingFilePath, 'utf8')
     const batchId = String(Math.floor(Date.now() / 1000))
-
     const cleanseHoldingRows = [
       // Rule 1 Positive #1: SAM holding has non-cattle species (SHP) -> Flagged with errorCode 01
       buildSamHoldingRow(
@@ -232,9 +197,7 @@ setup(
         batchId
       )
     ]
-
     const combinedHoldingContent = `${holdingRaw.trimEnd()}\n${cleanseHoldingRows.join('\n')}\n`
-
     // Purge all SAM and CTS datasets from external storage so cleanse-setup is self-contained
     const cleanseDatasets = [
       'sam_cph_holdings',
@@ -255,14 +218,12 @@ setup(
         sourceType: 'external'
       })
     }
-
     // Upload SAM baseline datasets (with in-memory Cleanse holding rows)
     await etlClient.uploadFile(
       'LITP_SAMCPHHOLDING_BASELINE.csv',
       undefined,
       combinedHoldingContent
     )
-
     // Append Cleanse Rule 10 holder rows in memory for correspondence address comparison
     const holderFilePath = path.resolve(
       'tests/data/LITP_SAMCPHHOLDER_BASELINE.csv'
@@ -318,7 +279,6 @@ setup(
       })
     ]
     const combinedHolderContent = `${holderRaw.trimEnd()}\n${cleanseHolderRows.join('\n')}\n`
-
     await etlClient.uploadFile(
       'LITP_SAMCPHHOLDER_BASELINE.csv',
       undefined,
@@ -326,7 +286,6 @@ setup(
     )
     await etlClient.uploadFile('LITP_SAMPARTY_BASELINE.csv')
     await etlClient.uploadFile('LITP_SAMHERD_BASELINE.csv')
-
     // Upload all 6 CTS baseline datasets untouched
     await etlClient.uploadFile(
       'CTSM_CADS_PROD_BULK_00001_001_CT_LOCATION_IDENTIFIERS_BASELINE.csv'
@@ -346,19 +305,15 @@ setup(
     await etlClient.uploadFile(
       'CTSM_CADS_PROD_BULK_00001_001_CT_LOCATION_PARTY_RELS_BASELINE.csv'
     )
-
     // Run Data Bridge ETL import to compile DuckDB and export the SQLite snapshot for Cleanse
     const importStatus = await etlClient.importDataset()
     expect(importStatus.status).toMatch(/^(Succeeded|Completed)$/)
-
     // Refresh KRDS API SQLite cache so krds-api tests see the latest snapshot if run after cleanse-setup
     await apiClient.refreshSqliteCache('all', false)
-
     // Trigger the Cleanse rules engine and poll until the run completes
     const completedRun = await cleanseClient.triggerAndWaitForRun()
     expect(completedRun.state).toBe('completed')
     expect(completedRun.recordsProcessed).toBeGreaterThan(0)
-
     // Persist run metadata for downstream Cleanse rule specs
     writeCleanseSetupState({
       runId: completedRun.runId,

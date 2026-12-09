@@ -35,9 +35,7 @@ test.describe
     expect(Array.isArray(data)).toBe(true)
     expect(data).toHaveLength(3)
 
-    const uniqueCphs = [
-      ...new Set(data.map((item: { cph: string }) => item.cph))
-    ].sort()
+    const uniqueCphs = [...new Set(data.map((item) => item.cph))].sort()
     expect(uniqueCphs).toEqual(['37/005/0005', '37/006/0006'])
 
     for (const item of data) {
