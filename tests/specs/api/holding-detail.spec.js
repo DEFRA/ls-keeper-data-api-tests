@@ -214,4 +214,58 @@ test.describe
     expect(dataNull.marks.length).toBeGreaterThan(0)
     expect(dataNull.marks[0].endDate).toBeNull()
   })
+
+  test('should return emails, mobiles, and telephones arrays with single fields taking the first value (LKPR-701)', async ({
+    apiClient
+  }) => {
+    // Multi-value comma-delimited contact fields on C3700008 (37/009/0009)
+    const resMulti = await apiClient.getHolding('37', '009', '0009')
+    expect(resMulti.status()).toBe(200)
+    const dataMulti = await resMulti.json()
+
+    const multiParty = dataMulti.associations.find(
+      (a) => a.customerNumber === 'C3700008'
+    )
+    expect(multiParty).toBeDefined()
+    expect(multiParty.emails).toEqual([
+      'email8@example.test',
+      'email8.secondary@example.test'
+    ])
+    expect(multiParty.email).toBe('email8@example.test')
+    expect(multiParty.telephones).toEqual(['38123408', '38123418'])
+    expect(multiParty.telephone).toBe('38123408')
+    expect(multiParty.mobiles).toEqual(['381234008', '381234018'])
+    expect(multiParty.mobile).toBe('381234008')
+
+    // Backward compatibility: single-value party C3700004 (37/004/0004)
+    const resSingle = await apiClient.getHolding('37', '004', '0004')
+    expect(resSingle.status()).toBe(200)
+    const dataSingle = await resSingle.json()
+
+    const singleParty = dataSingle.associations.find(
+      (a) => a.customerNumber === 'C3700004'
+    )
+    expect(singleParty).toBeDefined()
+    expect(singleParty.emails).toEqual(['single.owner@example.test'])
+    expect(singleParty.email).toBe('single.owner@example.test')
+    expect(singleParty.telephones).toEqual(['37123404'])
+    expect(singleParty.telephone).toBe('37123404')
+    expect(singleParty.mobiles).toEqual(['371234004'])
+    expect(singleParty.mobile).toBe('371234004')
+
+    // Backward compatibility: empty phone/mobile on C3700005 (37/005/0005)
+    const resEmpty = await apiClient.getHolding('37', '005', '0005')
+    expect(resEmpty.status()).toBe(200)
+    const dataEmpty = await resEmpty.json()
+
+    const emptyPhoneParty = dataEmpty.associations.find(
+      (a) => a.customerNumber === 'C3700005'
+    )
+    expect(emptyPhoneParty).toBeDefined()
+    expect(emptyPhoneParty.emails).toEqual(['multi.owner@example.test'])
+    expect(emptyPhoneParty.telephones).toEqual([])
+    expect(emptyPhoneParty.telephone).toBeNull()
+    expect(emptyPhoneParty.mobiles).toEqual([])
+    expect(emptyPhoneParty.mobile).toBeNull()
+  })
 })

@@ -52,6 +52,9 @@ import { resolveApiBaseUrl } from './url-resolver.js'
  * @property {string | null} email
  * @property {string | null} mobile
  * @property {string | null} telephone
+ * @property {string[]} [emails]
+ * @property {string[]} [mobiles]
+ * @property {string[]} [telephones]
  * @property {HoldingRole[]} roles
  */
 

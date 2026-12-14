@@ -22,6 +22,27 @@ test.describe
     )
   })
 
+  test('should match CPH associations using a secondary email from a comma-delimited list (LKPR-701)', async ({
+    apiClient
+  }) => {
+    const response = await apiClient.getCphAssociations(
+      'email8.secondary@example.test'
+    )
+
+    expect(response.status()).toBe(200)
+    const data = await response.json()
+
+    expect(data).toEqual([{ cph: '37/009/0009', role: 'holder' }])
+
+    const upperResponse = await apiClient.getCphAssociations(
+      'EMAIL8.SECONDARY@EXAMPLE.TEST'
+    )
+    expect(upperResponse.status()).toBe(200)
+    expect(await upperResponse.json()).toEqual([
+      { cph: '37/009/0009', role: 'holder' }
+    ])
+  })
+
   test('should return the union of CPHs when an email is linked to multiple party records', async ({
     apiClient
   }) => {

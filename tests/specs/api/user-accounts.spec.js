@@ -256,6 +256,27 @@ test.describe
       data.cphAssociations.some((a) => a.cphNumber === '37/004/0004')
     ).toBe(true)
   })
+
+  test('should resolve CPH associations when onboarding with a secondary email from a comma-delimited list (LKPR-701)', async ({
+    apiClient
+  }) => {
+    const response = await apiClient.ensureUserAccount({
+      sub: `sub-secondary-email-${uniqueId}`,
+      email: 'email8.secondary@example.test',
+      given_name: 'Holder',
+      family_name: 'Eight'
+    })
+
+    expect([200, 201]).toContain(response.status())
+    const data = await response.json()
+
+    expect(data.email).toBe('email8.secondary@example.test')
+    expect(
+      data.cphAssociations.some(
+        (a) => a.cphNumber === '37/009/0009' && a.role === 'holder'
+      )
+    ).toBe(true)
+  })
   test('should return 401 Unauthorized on POST /ensure when Authorization header is missing or invalid', async ({
     apiClient
   }) => {
