@@ -262,18 +262,18 @@ test.describe
   }) => {
     const response = await apiClient.ensureUserAccount({
       sub: `sub-secondary-email-${uniqueId}`,
-      email: 'email8.secondary@example.test',
-      given_name: 'Holder',
-      family_name: 'Eight'
+      email: 'multi.owner.secondary@example.test',
+      given_name: 'Multi',
+      family_name: 'Owner'
     })
 
     expect([200, 201]).toContain(response.status())
     const data = await response.json()
 
-    expect(data.email).toBe('email8.secondary@example.test')
+    expect(data.email).toBe('multi.owner.secondary@example.test')
     expect(
       data.cphAssociations.some(
-        (a) => a.cphNumber === '37/009/0009' && a.role === 'holder'
+        (a) => a.cphNumber === '37/006/0006' && a.role === 'owner'
       )
     ).toBe(true)
   })

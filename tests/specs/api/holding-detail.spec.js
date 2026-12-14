@@ -218,24 +218,24 @@ test.describe
   test('should return emails, mobiles, and telephones arrays with single fields taking the first value (LKPR-701)', async ({
     apiClient
   }) => {
-    // Multi-value comma-delimited contact fields on C3700008 (37/009/0009)
-    const resMulti = await apiClient.getHolding('37', '009', '0009')
+    // Multi-value comma-delimited contact fields on C3700006 (37/006/0006)
+    const resMulti = await apiClient.getHolding('37', '006', '0006')
     expect(resMulti.status()).toBe(200)
     const dataMulti = await resMulti.json()
 
     const multiParty = dataMulti.associations.find(
-      (a) => a.customerNumber === 'C3700008'
+      (a) => a.customerNumber === 'C3700006'
     )
     expect(multiParty).toBeDefined()
     expect(multiParty.emails).toEqual([
-      'email8@example.test',
-      'email8.secondary@example.test'
+      'multi.owner@example.test',
+      'multi.owner.secondary@example.test'
     ])
-    expect(multiParty.email).toBe('email8@example.test')
-    expect(multiParty.telephones).toEqual(['38123408', '38123418'])
-    expect(multiParty.telephone).toBe('38123408')
-    expect(multiParty.mobiles).toEqual(['381234008', '381234018'])
-    expect(multiParty.mobile).toBe('381234008')
+    expect(multiParty.email).toBe('multi.owner@example.test')
+    expect(multiParty.telephones).toEqual(['37123406', '37123416'])
+    expect(multiParty.telephone).toBe('37123406')
+    expect(multiParty.mobiles).toEqual(['371234006', '371234016'])
+    expect(multiParty.mobile).toBe('371234006')
 
     // Backward compatibility: single-value party C3700004 (37/004/0004)
     const resSingle = await apiClient.getHolding('37', '004', '0004')

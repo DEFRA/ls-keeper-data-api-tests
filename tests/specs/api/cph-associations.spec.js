@@ -26,20 +26,20 @@ test.describe
     apiClient
   }) => {
     const response = await apiClient.getCphAssociations(
-      'email8.secondary@example.test'
+      'multi.owner.secondary@example.test'
     )
 
     expect(response.status()).toBe(200)
     const data = await response.json()
 
-    expect(data).toEqual([{ cph: '37/009/0009', role: 'holder' }])
+    expect(data).toEqual([{ cph: '37/006/0006', role: 'owner' }])
 
     const upperResponse = await apiClient.getCphAssociations(
-      'EMAIL8.SECONDARY@EXAMPLE.TEST'
+      'MULTI.OWNER.SECONDARY@EXAMPLE.TEST'
     )
     expect(upperResponse.status()).toBe(200)
     expect(await upperResponse.json()).toEqual([
-      { cph: '37/009/0009', role: 'holder' }
+      { cph: '37/006/0006', role: 'owner' }
     ])
   })
 
