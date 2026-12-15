@@ -247,7 +247,10 @@ test.describe
       (a) => a.customerNumber === 'C3700004'
     )
     expect(singleParty).toBeDefined()
-    expect(singleParty.emails).toEqual(['single.owner@example.test'])
+    expect(singleParty.emails).toEqual([
+      'single.owner@example.test',
+      'email44@example.test'
+    ])
     expect(singleParty.email).toBe('single.owner@example.test')
     expect(singleParty.telephones).toEqual(['37123404'])
     expect(singleParty.telephone).toBe('37123404')
@@ -263,7 +266,10 @@ test.describe
       (a) => a.customerNumber === 'C3700005'
     )
     expect(emptyPhoneParty).toBeDefined()
-    expect(emptyPhoneParty.emails).toEqual(['multi.owner@example.test'])
+    expect(emptyPhoneParty.emails).toEqual([
+      'multi.owner@example.test',
+      'email5@example.test'
+    ])
     expect(emptyPhoneParty.telephones).toEqual([])
     expect(emptyPhoneParty.telephone).toBeNull()
     expect(emptyPhoneParty.mobiles).toEqual([])
