@@ -351,6 +351,95 @@ export class CleanseApiClient {
   }
 
   /**
+   * GET /v1/holdings
+   * Retrieves the holding dashboard payload (issues, derived status, notes, history) for a CPH.
+   * @param {string} groupId
+   * @param {string} cph
+   * @param {CleanseRequestOptions} [options]
+   * @returns {Promise<import('@playwright/test').APIResponse>}
+   */
+  async getHolding(groupId, cph, options = {}) {
+    return this.get('v1/holdings', {
+      headers: this.getHeaders(options.headers),
+      params: {
+        ...(groupId !== undefined ? { groupId } : {}),
+        ...(cph !== undefined ? { cph } : {}),
+        ...options.params
+      }
+    })
+  }
+
+  /**
+   * POST /v1/holdings/notes
+   * Adds an immutable note to a holding.
+   * @param {{ groupId: string, cph: string, text: string }} payload
+   * @param {CleanseRequestOptions} [options]
+   * @returns {Promise<import('@playwright/test').APIResponse>}
+   */
+  async addHoldingNote(payload, options = {}) {
+    return this.post('v1/holdings/notes', {
+      headers: {
+        'Content-Type': 'application/json',
+        ...this.getHeaders(options.headers)
+      },
+      data: payload
+    })
+  }
+
+  /**
+   * POST /v1/holdings/actions
+   * Records coded actions (and optional note) against a holding.
+   * @param {{ groupId: string, cph: string, actionTypeIds: string[], note?: string | null }} payload
+   * @param {CleanseRequestOptions} [options]
+   * @returns {Promise<import('@playwright/test').APIResponse>}
+   */
+  async recordHoldingActions(payload, options = {}) {
+    return this.post('v1/holdings/actions', {
+      headers: {
+        'Content-Type': 'application/json',
+        ...this.getHeaders(options.headers)
+      },
+      data: payload
+    })
+  }
+
+  /**
+   * POST /v1/holdings/workflow-status
+   * Updates workflow status for one or more issues on a holding (all-or-nothing).
+   * @param {{ groupId: string, cph: string, workflowStatus: string, issues: Array<{ id: string, expectedVersion: number }>, reasonId?: string | null, suppressUntilUtc?: string | null, note?: string | null }} payload
+   * @param {CleanseRequestOptions} [options]
+   * @returns {Promise<import('@playwright/test').APIResponse>}
+   */
+  async updateHoldingIssues(payload, options = {}) {
+    return this.post('v1/holdings/workflow-status', {
+      headers: {
+        'Content-Type': 'application/json',
+        ...this.getHeaders(options.headers)
+      },
+      data: payload
+    })
+  }
+
+  /**
+   * GET /v1/lists/{list}
+   * Retrieves entries from an admin-managed coded list (action-types, resolved-reasons, cant-resolve-reasons).
+   * @param {string} list
+   * @param {CleanseRequestOptions & { activeOnly?: boolean }} [options]
+   * @returns {Promise<import('@playwright/test').APIResponse>}
+   */
+  async getList(list, options = {}) {
+    return this.get(`v1/lists/${encodeURIComponent(list)}`, {
+      headers: this.getHeaders(options.headers),
+      params: {
+        ...(options.activeOnly !== undefined
+          ? { activeOnly: String(options.activeOnly) }
+          : {}),
+        ...options.params
+      }
+    })
+  }
+
+  /**
    * PUT /v1/settings
    * Updates the service-wide Cleanse settings (requires UserDirectory caller policy).
    * @param {{ minimumIssueAgeDays: number }} body
