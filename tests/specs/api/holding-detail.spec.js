@@ -229,7 +229,8 @@ test.describe
     expect(multiParty).toBeDefined()
     expect(multiParty.emails).toEqual([
       'multi.owner@example.test',
-      'multi.owner.secondary@example.test'
+      'multi.owner.secondary@example.test',
+      'email6@example.test'
     ])
     expect(multiParty.email).toBe('multi.owner@example.test')
     expect(multiParty.telephones).toEqual(['37123406', '37123416'])

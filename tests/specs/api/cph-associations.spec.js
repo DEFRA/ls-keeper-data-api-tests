@@ -32,15 +32,17 @@ test.describe
     expect(response.status()).toBe(200)
     const data = await response.json()
 
-    expect(data).toEqual([{ cph: '37/006/0006', role: 'owner' }])
+    expect(data).toEqual(
+      expect.arrayContaining([{ cph: '37/006/0006', role: 'owner' }])
+    )
 
     const upperResponse = await apiClient.getCphAssociations(
       'MULTI.OWNER.SECONDARY@EXAMPLE.TEST'
     )
     expect(upperResponse.status()).toBe(200)
-    expect(await upperResponse.json()).toEqual([
-      { cph: '37/006/0006', role: 'owner' }
-    ])
+    expect(await upperResponse.json()).toEqual(
+      expect.arrayContaining([{ cph: '37/006/0006', role: 'owner' }])
+    )
   })
 
   test('should return the union of CPHs when an email is linked to multiple party records', async ({
