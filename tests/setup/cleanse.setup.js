@@ -299,8 +299,18 @@ setup(
     await etlClient.uploadFile(
       'CTSM_CADS_PROD_BULK_00001_001_CT_COUNTIES_BASELINE.csv'
     )
+    // Clear CTS emails in memory for 31/124/0042 (Rule 4 positive) and 05/301/0127 (Rule 4 subordinate to Rule 2)
+    const partiesFilePath = path.resolve(
+      'tests/data/CTSM_CADS_PROD_BULK_00001_001_CT_PARTIES_BASELINE.csv'
+    )
+    const partiesRaw = fs
+      .readFileSync(partiesFilePath, 'utf8')
+      .replace('cts.keeper1@example.test', '                        ')
+      .replace('cts.keeper8@example.test', '                        ')
     await etlClient.uploadFile(
-      'CTSM_CADS_PROD_BULK_00001_001_CT_PARTIES_BASELINE.csv'
+      'CTSM_CADS_PROD_BULK_00001_001_CT_PARTIES_BASELINE.csv',
+      undefined,
+      partiesRaw
     )
     await etlClient.uploadFile(
       'CTSM_CADS_PROD_BULK_00001_001_CT_LOCATION_PARTY_RELS_BASELINE.csv'
