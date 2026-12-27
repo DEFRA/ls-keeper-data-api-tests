@@ -60,7 +60,7 @@ function buildSamHolderRow(row) {
     row.orgName, // ORGANISATION_NAME
     '01234 567890', // TELEPHONE_NUMBER
     '07123 456789', // MOBILE_NUMBER
-    `${row.partyId.toLowerCase()}@example.test`, // INTERNET_EMAIL_ADDRESS
+    row.email ?? `${row.partyId.toLowerCase()}@example.test`, // INTERNET_EMAIL_ADDRESS
     '', // SAON_START_NUMBER
     '', // SAON_START_NUMBER_SUFFIX
     '', // SAON_END_NUMBER
@@ -242,11 +242,12 @@ setup(
         udprn: '25990001',
         cph: '32/199/9001'
       }),
-      // Rule 10 Negative #1: 40/139/0012 holder postcode 'sw1a1aa' matches CTS 'SW1A 1AA' after normalisation
+      // Rule 10 Negative #1 & Rule 6 Negative (case-insensitive): 40/139/0012 holder postcode 'sw1a1aa' matches CTS 'SW1A 1AA' and email 'CTS.KEEPER5@example.test' matches CTS 'cts.keeper5@example.test'
       buildSamHolderRow({
         partyId: 'C9900002',
         familyName: 'HolderMatch',
         orgName: 'Cleanse Org 5',
+        email: 'CTS.KEEPER5@example.test',
         street: 'Farm Lane',
         town: 'Test Town',
         locality: 'Valeshire',
@@ -270,6 +271,7 @@ setup(
         partyId: 'C9900004',
         familyName: 'HolderMultiMatch',
         orgName: 'Cleanse Org 7B',
+        email: 'cts.keeper7@example.test',
         street: 'Farm Lane',
         town: 'Test Town',
         locality: 'Oakshire',
@@ -315,8 +317,14 @@ setup(
         '01234 567898        |07123 456788',
         '                    |            '
       )
-      .replace('01234 567891        |07123 456781', '                    |            ')
-      .replace('01234 567898        |07123 456788', '                    |            ')
+      .replace(
+        '01234 567891        |07123 456781',
+        '                    |            '
+      )
+      .replace(
+        '01234 567898        |07123 456788',
+        '                    |            '
+      )
     await etlClient.uploadFile(
       'CTSM_CADS_PROD_BULK_00001_001_CT_PARTIES_BASELINE.csv',
       undefined,
