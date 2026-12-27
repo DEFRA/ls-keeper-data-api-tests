@@ -37,6 +37,7 @@ test.describe('Cleanse Holding Dashboard (LKPR-547)', () => {
   }) => {
     for (const list of [
       'action-types',
+      'action-categories',
       'resolved-reasons',
       'cant-resolve-reasons'
     ]) {
@@ -90,6 +91,16 @@ test.describe('Cleanse Holding Dashboard (LKPR-547)', () => {
     })
     expect(ignoredRes.status()).toBe(400)
 
+    // Retired 'in-progress' transition (LKPR-819) is rejected
+    const inProgressRes = await cleanseClient.updateHoldingIssues({
+      groupId: GROUP_ID,
+      cph: TEST_CPH,
+      workflowStatus: 'in-progress',
+      issues: [{ id: firstIssue.id, expectedVersion: firstIssue.version }]
+    })
+    expect(inProgressRes.status()).toBe(400)
+    expect((await inProgressRes.json()).code).toBe('issue.invalid_transition')
+
     // Can't resolve (nonactionable) requires a reasonId
     const missingReasonRes = await cleanseClient.updateHoldingIssues({
       groupId: GROUP_ID,
@@ -103,7 +114,7 @@ test.describe('Cleanse Holding Dashboard (LKPR-547)', () => {
     const conflictRes = await cleanseClient.updateHoldingIssues({
       groupId: GROUP_ID,
       cph: TEST_CPH,
-      workflowStatus: 'in-progress',
+      workflowStatus: 'resolved',
       issues: [{ id: firstIssue.id, expectedVersion: firstIssue.version + 999 }]
     })
     expect(conflictRes.status()).toBe(409)
@@ -115,33 +126,40 @@ test.describe('Cleanse Holding Dashboard (LKPR-547)', () => {
     const initialRes = await cleanseClient.getHolding(GROUP_ID, TEST_CPH)
     expect(initialRes.status()).toBe(200)
     const initial = await initialRes.json()
-    const issue = initial.issues[0]
 
-    // Start work -> derived holding status becomes inprogress
-    const startRes = await cleanseClient.updateHoldingIssues({
+    // Resolve all active issues -> derived holding status becomes closed
+    const resolveRes = await cleanseClient.updateHoldingIssues({
       groupId: GROUP_ID,
       cph: TEST_CPH,
-      workflowStatus: 'in-progress',
-      issues: [{ id: issue.id, expectedVersion: issue.version }]
+      workflowStatus: 'resolved',
+      issues: initial.issues.map((i) => ({
+        id: i.id,
+        expectedVersion: i.version
+      }))
     })
-    expect(startRes.status()).toBe(200)
+    expect(resolveRes.status()).toBe(200)
 
     const updatedRes = await cleanseClient.getHolding(GROUP_ID, TEST_CPH)
     expect(updatedRes.status()).toBe(200)
     const updated = await updatedRes.json()
-    expect(updated.status).toBe('in-progress')
-
-    const updatedIssue = updated.issues.find((i) => i.id === issue.id)
-    expect(updatedIssue).toBeDefined()
+    expect(updated.status).toBe('closed')
 
     // Restore back to todo so downstream state stays clean
     const restoreRes = await cleanseClient.updateHoldingIssues({
       groupId: GROUP_ID,
       cph: TEST_CPH,
       workflowStatus: 'todo',
-      issues: [{ id: updatedIssue.id, expectedVersion: updatedIssue.version }]
+      issues: updated.issues.map((i) => ({
+        id: i.id,
+        expectedVersion: i.version
+      }))
     })
     expect(restoreRes.status()).toBe(200)
+
+    const restoredRes = await cleanseClient.getHolding(GROUP_ID, TEST_CPH)
+    expect(restoredRes.status()).toBe(200)
+    const restored = await restoredRes.json()
+    expect(restored.status).toBe('todo')
   })
 
   test('should record holding actions via POST /v1/holdings/actions when active action types exist', async ({
@@ -176,5 +194,26 @@ test.describe('Cleanse Holding Dashboard (LKPR-547)', () => {
     expect(holdingRes.status()).toBe(200)
     const holding = await holdingRes.json()
     expect(holding.notes.some((n) => n.text === actionNote)).toBe(true)
+  })
+
+  test('should reject GET /v1/users and PUT /v1/users/{id}/assignable from non-UserDirectory API key callers with 403', async ({
+    cleanseClient
+  }) => {
+    const usersRes = await cleanseClient.get('v1/users', {
+      headers: cleanseClient.getHeaders()
+    })
+    expect(usersRes.status()).toBe(403)
+
+    const assignableRes = await cleanseClient.put(
+      'v1/users/00000000-0000-0000-0000-000000000000/assignable',
+      {
+        headers: {
+          ...cleanseClient.getHeaders(),
+          'Content-Type': 'application/json'
+        },
+        data: { isAssignable: false }
+      }
+    )
+    expect(assignableRes.status()).toBe(403)
   })
 })
